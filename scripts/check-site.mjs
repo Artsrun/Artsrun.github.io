@@ -7,7 +7,7 @@ const ROOT = join(dirname(new URL(import.meta.url).pathname), "..");
 const STRICT = process.argv.includes("--strict");
 
 // Pages with their own palette — skip shell rules (keep in sync with AGENTS.md → Islands).
-const ISLANDS = [/^quiz\//, /^fools-journey\/index\.html$/, /^latent-journey\//];
+const ISLANDS = [/^quiz\//, /^fools-journey\/index\.html$/, /^latent-journey\//, /^pole-chudes\//];
 const IGNORE = [/(^|\/)probe\.html$/, /^\.git\//, /^node_modules\//, /^_site\//];
 const NAV = ["/", "/projects/", "/blog/"];
 // Known dead links waiting on content (downgraded to warnings). Each must have a ROADMAP.md item.

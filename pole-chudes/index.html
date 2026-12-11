@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="hy">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ՀՐԱՇՔՆԵՐԻ ԴԱՇՏ · ПОЛЕ ЧУДЕС · AI</title>
+<meta name="description" content="Team word game in 1993 DOS style: spin the wheel, guess AI words letter by letter. White/Black vs Blue/Orange on one screen. Armenian, Russian, English.">
+<style>
+/* Island page: own 16-colour EGA palette, system mono font (no web fonts). */
+:root{--k:#000;--n:#0000aa;--g:#00aa00;--c:#00aaaa;--m:#aa0000;--br:#aa5500;--lg:#aaaaaa;--dg:#555;--b:#5555ff;--lgr:#55ff55;--lc:#55ffff;--r:#ff5555;--y:#ffff55;--w:#fff;--o:#ff8800;
+--font:ui-monospace,"Cascadia Mono","Consolas","DejaVu Sans Mono","Noto Sans Mono","Noto Sans Armenian",monospace}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--k);color:var(--w);font:700 16px/1.25 var(--font)}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:99;background:repeating-linear-gradient(rgba(0,0,0,.13) 0 1px,transparent 1px 3px)}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+.top{background:var(--k);color:var(--w);text-align:center;font-size:13px;padding:6px 8px;letter-spacing:.04em}
+.top a{color:var(--lc)}
+.stage{--tile:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='16' shape-rendering='crispEdges'%3E%3Crect width='32' height='16' fill='%230000aa'/%3E%3Crect x='1' y='1' width='14' height='6' fill='%235555ff'/%3E%3Crect x='17' y='1' width='14' height='6' fill='%233a3aee'/%3E%3Crect x='-7' y='9' width='14' height='6' fill='%233a3aee'/%3E%3Crect x='9' y='9' width='14' height='6' fill='%235555ff'/%3E%3Crect x='25' y='9' width='14' height='6' fill='%233a3aee'/%3E%3C/svg%3E");
+  background:var(--tile) left top/32px 16px repeat-y,var(--tile) right top/32px 16px repeat-y,var(--lg);
+  padding:10px max(44px,4vw) 0;min-height:calc(100vh - 30px)}
+@media(max-width:600px){.stage{padding:8px 10px 0;background:var(--lg)}}
+.bevel{background:var(--lg);color:var(--k);border:3px solid;border-color:var(--w) var(--dg) var(--dg) var(--w)}
+.bevel:active,.bevel[aria-pressed=true]{border-color:var(--dg) var(--w) var(--w) var(--dg)}
+.bevel:disabled{color:var(--dg);cursor:default}
+.btn{min-height:46px;padding:0 18px;font-size:17px;letter-spacing:.06em;text-transform:uppercase}
+.btn.go{background:var(--y)}
+.btn.go:disabled{background:var(--lg)}
+.dos{background:var(--n);color:var(--w);border:4px double var(--w);box-shadow:8px 8px 0 var(--k);padding:16px 18px}
+.dos h2{margin:0 0 10px;color:var(--y);font-size:20px;letter-spacing:.04em}
+.dos p{margin:8px 0;font-weight:400;line-height:1.45}
+.help{background:var(--k);color:var(--w);font-weight:400;font-size:13px;padding:6px 10px;margin:14px calc(-1 * max(44px,4vw)) 0;line-height:1.4}
+.help b{color:var(--lc)}
+@media(max-width:600px){.help{margin:12px -10px 0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top"><span id="topLine"></span> · <a href="/">artsrun.github.io</a></div>
+<main class="stage">
+
+<style>
+.title{max-width:980px;margin:0 auto;padding:10px 0 0}
+.dedic{color:var(--n);text-align:center;font-size:14px;letter-spacing:.18em;margin:2px 0 8px;text-transform:uppercase}
+.tgrid{position:relative;display:grid;grid-template-columns:repeat(16,minmax(0,1fr));border:3px solid var(--br);background:var(--lg)}
+.tgrid i{aspect-ratio:1/.9;border:1px solid var(--br)}
+.tname{position:absolute;inset:10% 4% 28%;display:grid;place-items:center;text-align:center;color:var(--n);font:italic 900 clamp(30px,8.4vw,88px)/.95 var(--font);text-shadow:3px 3px 0 var(--b),6px 6px 0 rgba(0,0,0,.25);letter-spacing:-.02em}
+.tshow{position:absolute;left:0;right:0;bottom:3%;display:flex;justify-content:center;gap:clamp(4px,1.6vw,14px);color:var(--k);font-size:clamp(14px,3vw,26px)}
+.tshow span{min-width:1.4em;text-align:center}
+.pick{display:grid;gap:12px;justify-items:center;margin:18px 0 6px}
+.prow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;color:var(--k)}
+.prow .lbl{font-size:14px;margin-right:4px}
+.hello{display:flex;gap:12px;align-items:flex-end;justify-content:center;margin-top:8px}
+.hello .bub{background:var(--w);color:var(--k);border:3px solid var(--k);padding:8px 12px;max-width:420px;font-size:15px;position:relative}
+.hello .bub::after{content:"";position:absolute;left:-12px;bottom:10px;border:6px solid transparent;border-right:9px solid var(--k)}
+.fan{color:var(--dg);font-weight:400;font-size:12px;text-align:center;margin:10px 0 0}
+</style>
+<section class="title" id="title">
+  <div class="dedic" id="dedic"></div>
+  <div class="tgrid" id="tgrid"><div class="tname" id="tname"></div><div class="tshow" id="tshow"></div></div>
+  <div class="pick">
+    <div class="prow" role="group" aria-label="Language"><button class="bevel btn" data-lang="hy">ՀԱՅ</button><button class="bevel btn" data-lang="ru">РУС</button><button class="bevel btn" data-lang="en">ENG</button></div>
+    <div class="prow" role="group"><span class="lbl" id="roundsLbl"></span><button class="bevel btn" data-rounds="3">3</button><button class="bevel btn" data-rounds="5">5</button><button class="bevel btn" data-rounds="7">7</button></div>
+    <div class="prow"><button class="bevel btn go" id="start"></button><button class="bevel btn" id="cont" hidden></button><button class="bevel btn" id="rulesT"></button></div>
+    <div class="hello"><span id="helloBot"></span><div class="bub" id="helloTxt"></div></div>
+  </div>
+  <p class="fan" id="fan"></p>
+</section>
+
+<style>
+.game{max-width:1180px;margin:0 auto;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) minmax(0,1fr);
+  grid-template-areas:"board board board" "clue clue clue" "teams wheel host" "abc abc abc"}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr);grid-template-areas:"board" "clue" "teams" "host" "wheel" "abc"}}
+.boardw{grid-area:board;position:relative;padding-top:10px;width:100%;max-width:900px;justify-self:center}
+.lamp{position:absolute;top:0;width:22px;height:12px;border-radius:12px 12px 0 0;background:var(--lgr);box-shadow:0 0 12px var(--lgr)}
+.lamp.l{left:6%}.lamp.r{right:6%}
+.board{display:grid;grid-template-columns:repeat(16,minmax(0,1fr));border:3px solid var(--br);background:var(--lg)}
+.cell{aspect-ratio:1/1.05;background:var(--lg);border:1px solid var(--br);border-radius:0;display:grid;place-items:center;font-size:clamp(13px,2.6vw,30px);color:var(--k);padding:0}
+.cell.hid{background:var(--dg);box-shadow:inset 3px 3px 0 #777,inset -3px -3px 0 #333}
+.cell.open{background:var(--w)}
+.cell.new{animation:flip .45s steps(4)}
+@keyframes flip{0%{background:var(--y);transform:scaleY(.1)}100%{transform:none}}
+.cell.pickable{cursor:pointer;animation:blink .8s steps(1) infinite}
+@keyframes blink{50%{background:var(--y)}}
+.rlabel{position:absolute;left:50%;bottom:-2px;transform:translate(-50%,50%);background:var(--lg);color:var(--k);border:3px solid var(--br);padding:2px 14px;font-size:15px;white-space:nowrap}
+.clue{grid-area:clue;margin-top:12px;background:var(--k);color:var(--lc);padding:10px 14px;font-weight:400;font-size:16px;line-height:1.45;border:2px solid var(--dg)}
+.clue b{color:var(--y)}
+.teams{grid-area:teams;display:grid;gap:10px;align-content:start}
+@media(max-width:820px){.teams{grid-template-columns:1fr 1fr}}
+.team{background:var(--k);color:var(--w);border:4px solid var(--dg);padding:10px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center}
+.team.on{border-color:var(--y);animation:frame 1s steps(1) infinite}
+@keyframes frame{50%{border-color:var(--o)}}
+.team .flag{grid-row:span 2;width:44px;height:30px}
+.team .tn{font-size:14px;line-height:1.2;overflow-wrap:anywhere}
+.team .sc{font-size:clamp(24px,4vw,34px);color:var(--y);font-variant-numeric:tabular-nums;line-height:1}
+.team .meta{grid-column:1/-1;display:flex;justify-content:space-between;font-size:12px;font-weight:400;color:var(--lg)}
+.team .turn{color:var(--lgr);font-weight:700;visibility:hidden}.team.on .turn{visibility:visible}
+.wheelc{grid-area:wheel;display:grid;justify-items:center;gap:10px}
+.wbox{position:relative;width:min(100%,360px);aspect-ratio:1/.86}
+.wtilt{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;transform:scaleY(.86);transform-origin:top center;pointer-events:none}
+.wheel{width:100%;aspect-ratio:1;transition:transform 3.2s cubic-bezier(.1,.7,.12,1)}
+.wheel svg,.needle svg{width:100%;height:100%;display:block}
+.needle{position:absolute;inset:0;pointer-events:none}
+.hub{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,var(--w),var(--lg) 55%,var(--dg));color:var(--k);border:3px solid var(--k);font-size:clamp(10px,2.2vw,14px)}
+.hub:disabled{cursor:default}
+.acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.host{grid-area:host;display:grid;gap:10px;align-content:start;justify-items:center}
+.bubble{background:var(--w);color:var(--k);border:3px solid var(--k);padding:10px 12px;min-height:76px;width:100%;font-size:16px;line-height:1.3;position:relative}
+.bubble::after{content:"";position:absolute;left:46%;bottom:-15px;border:7px solid transparent;border-top:9px solid var(--k)}
+.hframe{background:var(--lc);border:4px solid var(--k);padding:10px 18px 0;width:min(100%,220px);display:grid;justify-items:center}
+.hframe svg{width:110px;height:auto;display:block}
+.hframe .hname{background:var(--k);color:var(--lc);width:calc(100% + 36px);text-align:center;font-size:13px;padding:3px 0}
+.hframe.talk svg{animation:nod .3s steps(2) 3}
+@keyframes nod{50%{transform:translateY(-3px)}}
+.hframe.jump svg{animation:jump .35s steps(2) 6}
+@keyframes jump{50%{transform:translateY(-12px)}}
+@media(max-width:820px){.host{grid-template-columns:minmax(0,1fr) 104px;align-items:end;justify-items:stretch}.hframe{width:104px;padding:6px 8px 0}.hframe svg{width:66px}.hframe .hname{width:calc(100% + 16px);font-size:10px}.bubble::after{left:auto;right:-16px;bottom:18px;border:7px solid transparent;border-left:9px solid var(--k)}}
+.abc{grid-area:abc;display:grid;grid-template-columns:repeat(auto-fill,minmax(34px,1fr));gap:3px;background:var(--k);padding:4px;border:2px solid var(--dg)}
+.key{min-height:40px;background:var(--lc);color:var(--k);border:2px solid var(--c);font-size:17px;padding:0}
+.key:disabled{cursor:default}
+.key.hit{background:var(--lgr);border-color:var(--g)}
+.key.miss{background:var(--dg);color:var(--lg);border-color:var(--dg);text-decoration:line-through}
+.abc.live .key:not(:disabled):hover{background:var(--y)}
+.abc:not(.live) .key:not(.hit):not(.miss){opacity:.75}
+</style>
+<section class="game" id="game" hidden>
+  <div class="boardw"><span class="lamp l"></span><span class="lamp r"></span><div class="board" id="board"></div><div class="rlabel" id="rlabel"></div></div>
+  <div class="clue" id="clue" aria-live="polite"></div>
+  <div class="teams" id="teams"></div>
+  <div class="wheelc">
+    <div class="wbox"><div class="wtilt"><div class="wheel" id="wheel"></div><div class="needle" id="needle"></div></div><button class="hub" id="hub"></button></div>
+    <div class="acts"><button class="bevel btn go" id="spin"></button><button class="bevel btn" id="say"></button></div>
+    <div class="acts"><button class="bevel btn" id="rules"></button><button class="bevel btn" id="snd" aria-pressed="false"></button><button class="bevel btn" id="langBtn"></button></div>
+  </div>
+  <div class="host"><div class="bubble" id="bubble" aria-live="polite"></div><div class="hframe" id="hframe"><span id="hostBot"></span><div class="hname" id="hname"></div></div></div>
+  <div class="abc" id="abc"></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px}
+.ov .dos{width:min(100%,560px);max-height:88vh;overflow:auto}
+.dos ol{margin:6px 0 0;padding-left:1.3em;font-weight:400;line-height:1.5}
+.dos li{margin:4px 0}
+.dos .abbr{color:var(--lc);font-size:20px;margin:4px 0}
+.dos .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.dos input{width:100%;font:700 20px var(--font);text-transform:uppercase;background:var(--k);color:var(--y);border:2px solid var(--lc);padding:8px 10px;margin-top:6px}
+.dos input:focus{outline:3px solid var(--y)}
+.dos .sc2{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;font-size:18px;margin:10px 0}
+.dos .sc2 span,.dos h2{overflow-wrap:anywhere}
+.dos .sc2 span:nth-child(even){color:var(--y);text-align:right}
+.party{display:flex;justify-content:center;gap:16px;align-items:flex-end;margin:6px 0}
+.party svg{width:90px;height:auto}
+.party .b2 svg{width:60px;animation:jump .35s steps(2) infinite}
+.party .b1 svg{animation:jump .4s steps(2) infinite}
+</style>
+<div class="stage-help"></div>
+</main>
+
+<div class="ov" id="ov" hidden><div class="dos" id="dlg" role="dialog" aria-modal="true"></div></div>
+
+<script>
+(() => {
+  // ── data: AI words, every abbreviation spelled out ──
+  const PUZ = [
+    { abbr: 'AI', full: { en: 'Artificial Intelligence', ru: 'искусственный интеллект', hy: 'արհեստական բանականություն' },
+      ans: { en: 'ARTIFICIAL INTELLIGENCE', ru: 'ИСКУССТВЕННЫЙ ИНТЕЛЛЕКТ', hy: 'ԱՐՀԵՍՏԱԿԱՆ ԲԱՆԱԿԱՆՈՒԹՅՈՒՆ' },
+      clue: { en: 'AI, spelled out: two words. A computer that seems smart.', ru: 'AI, если расшифровать: два слова. Компьютер, который кажется умным.', hy: 'AI-ն բացված՝ երկու բառ։ Համակարգիչ, որը խելացի է թվում։' },
+      note: { en: 'It predicts and finds patterns. It does not "understand" the way you do.', ru: 'Он предсказывает и ищет закономерности. «Понимать», как человек, он не умеет.', hy: 'Այն կանխատեսում է և օրինաչափություններ գտնում։ Մարդու պես «հասկանալ» չի կարող։' } },
+    { abbr: 'LLM', full: { en: 'Large Language Model', ru: 'большая языковая модель', hy: 'մեծ լեզվական մոդել' },
+      ans: { en: 'LANGUAGE MODEL', ru: 'ЯЗЫКОВАЯ МОДЕЛЬ', hy: 'ԼԵԶՎԱԿԱՆ ՄՈԴԵԼ' },
+      clue: { en: 'LLM = Large ___ ___. The "brain" inside a chatbot.', ru: 'LLM = большая ___ ___. «Мозг» внутри чат-бота.', hy: 'LLM = մեծ ___ ___։ Չաթբոտի «ուղեղը»։' },
+      note: { en: 'It read a huge pile of text and learned to guess the next word. Very well. Sometimes too confidently.', ru: 'Она прочла гору текстов и научилась угадывать следующее слово. Очень хорошо. Иногда слишком уверенно.', hy: 'Այն կարդացել է տեքստերի հսկայական կույտ և սովորել գուշակել հաջորդ բառը։ Շատ լավ։ Երբեմն՝ չափազանց վստահ։' } },
+    { abbr: 'MCP', full: { en: 'Model Context Protocol', ru: 'протокол контекста модели', hy: 'մոդելի համատեքստի պրոտոկոլ' },
+      ans: { en: 'PROTOCOL', ru: 'ПРОТОКОЛ', hy: 'ՊՐՈՏՈԿՈԼ' },
+      clue: { en: 'MCP = Model Context ___. A standard plug that lets AI use your tools.', ru: 'MCP = Model Context ___. Стандартная «вилка», чтобы AI работал с вашими программами.', hy: 'MCP = Model Context ___։ Ստանդարտ «խրոց», որով AI-ն օգտվում է քո գործիքներից։' },
+      note: { en: 'Like USB (Universal Serial Bus) for AI: one plug, many tools. Every plug is a door, so lock the ones you do not use.', ru: 'Как USB (универсальный разъём) для AI: одна вилка, много программ. Каждая вилка — это дверь. Лишние закрывайте.', hy: 'Ինչպես USB-ն (ունիվերսալ միակցիչ)՝ AI-ի համար։ Մեկ խրոց, շատ գործիքներ։ Ամեն խրոց դուռ է․ ավելորդները փակիր։' } },
+    { abbr: 'GPU', full: { en: 'Graphics Processing Unit', ru: 'графический процессор', hy: 'գրաֆիկական պրոցեսոր' },
+      ans: { en: 'GRAPHICS CARD', ru: 'ВИДЕОКАРТА', hy: 'ՎԻԴԵՈՔԱՐՏ' },
+      clue: { en: 'GPU = Graphics Processing Unit. The gamer’s chip that now trains AI.', ru: 'GPU = графический процессор. Игровая железка, на которой теперь учат AI.', hy: 'GPU = գրաֆիկական պրոցեսոր։ Խաղային «երկաթ», որի վրա հիմա AI են սովորեցնում։' },
+      note: { en: 'Thousands of small cores doing the same maths at once. Gamers paid for the AI boom.', ru: 'Тысячи маленьких ядер считают одно и то же одновременно. AI-бум оплатили геймеры.', hy: 'Հազարավոր փոքր միջուկներ միաժամանակ նույն հաշվարկն են անում։ AI-բումը վճարեցին գեյմերները։' } },
+    { abbr: '', ans: { en: 'PROMPT', ru: 'ПРОМПТ', hy: 'ՀՐԱՀԱՆԳ' },
+      clue: { en: 'What you type to the AI: your request or instruction.', ru: 'То, что вы пишете AI: ваш запрос или задание.', hy: 'Այն, ինչ գրում ես AI-ին՝ քո խնդրանքը կամ առաջադրանքը։' },
+      note: { en: 'Clear prompt in, useful answer out. "Help me" is not a prompt. It is a sigh.', ru: 'Чёткий промпт — полезный ответ. «Помоги» — это не промпт. Это вздох.', hy: 'Հստակ հրահանգ՝ օգտակար պատասխան։ «Օգնիր»-ը հրահանգ չէ։ Դա հառաչանք է։' } },
+    { abbr: '', ans: { en: 'HALLUCINATION', ru: 'ГАЛЛЮЦИНАЦИЯ', hy: 'ՀԱԼՅՈՒՑԻՆԱՑԻԱ' },
+      clue: { en: 'When the AI confidently makes something up.', ru: 'Когда AI уверенно выдумывает.', hy: 'Երբ AI-ն վստահորեն հորինում է։' },
+      note: { en: 'Fake facts, fake links, fake functions, all said with a straight face. Always check.', ru: 'Выдуманные факты, ссылки и функции — с самым серьёзным лицом. Всегда проверяйте.', hy: 'Հորինված փաստեր, հղումներ, ֆունկցիաներ՝ ամենալուրջ դեմքով։ Միշտ ստուգիր։' } },
+    { abbr: '', ans: { en: 'TOKEN', ru: 'ТОКЕН', hy: 'ԹՈՔԵՆ' },
+      clue: { en: 'A small piece of text the model reads: a word or part of a word.', ru: 'Кусочек текста, который читает модель: слово или часть слова.', hy: 'Տեքստի փոքր կտոր, որ մոդելը կարդում է՝ բառ կամ բառի մաս։' },
+      note: { en: 'AI is billed per token. In English one token is roughly three quarters of a word (rule of thumb).', ru: 'AI считает и берёт деньги за токены. В английском один токен — примерно три четверти слова (на глаз).', hy: 'AI-ն վճարվում է թոքեններով։ Անգլերենում մեկ թոքենը մոտավորապես բառի երեք քառորդն է (մոտավոր կանոն)։' } },
+    { abbr: '', ans: { en: 'AGENT', ru: 'АГЕНТ', hy: 'ԳՈՐԾԱԿԱԼ' },
+      clue: { en: 'AI that does not just answer. It acts: opens files, runs tests.', ru: 'AI, который не только отвечает, но и действует: открывает файлы, запускает тесты.', hy: 'AI, որը ոչ միայն պատասխանում է, այլև գործում՝ ֆայլեր է բացում, թեստեր գործարկում։' },
+      note: { en: 'Give it small, clear tasks and check its work. Like a very fast intern.', ru: 'Давайте маленькие, чёткие задачи и проверяйте работу. Как очень быстрый стажёр.', hy: 'Տուր փոքր ու հստակ առաջադրանքներ և ստուգիր աշխատանքը։ Ինչպես շատ արագ պրակտիկանտ։' } },
+    { abbr: '', ans: { en: 'CONTEXT', ru: 'КОНТЕКСТ', hy: 'ՀԱՄԱՏԵՔՍՏ' },
+      clue: { en: 'Everything the model can "see" at once: its short-term memory.', ru: 'Всё, что модель «видит» за раз: её короткая память.', hy: 'Այն ամենը, ինչ մոդելը «տեսնում» է միանգամից՝ նրա կարճաժամկետ հիշողությունը։' },
+      note: { en: 'Long chats fill it up. When the AI gets confused, start a fresh chat.', ru: 'Длинные чаты её забивают. Запутался AI — начните новый чат.', hy: 'Երկար զրույցները լցնում են այն։ AI-ն խառնվե՞ց՝ սկսիր նոր զրույց։' } },
+    { abbr: '', ans: { en: 'CHATBOT', ru: 'ЧАТБОТ', hy: 'ՉԱԹԲՈՏ' },
+      clue: { en: 'A program you talk to in a chat window.', ru: 'Программа, с которой переписываются в окне чата.', hy: 'Ծրագիր, որի հետ զրուցում ես չաթի պատուհանում։' },
+      note: { en: 'The first one, ELIZA, was built in 1966. People told it their secrets.', ru: 'Первый, ELIZA, появился в 1966 году. Люди доверяли ему секреты.', hy: 'Առաջինը՝ ELIZA-ն, ստեղծվել է 1966-ին։ Մարդիկ նրան գաղտնիքներ էին պատմում։' } },
+    { abbr: '', ans: { en: 'LOCAL MODEL', ru: 'ЛОКАЛЬНАЯ МОДЕЛЬ', hy: 'ՏԵՂԱԿԱՆ ՄՈԴԵԼ' },
+      clue: { en: 'An AI that runs on your own computer. Your data stays home.', ru: 'AI, который работает на вашем компьютере. Данные не уходят из дома.', hy: 'AI, որ աշխատում է քո համակարգչում։ Տվյալները տնից դուրս չեն գալիս։' },
+      note: { en: 'No cloud, no bill per word. Smaller than the big ones, but private.', ru: 'Без облака и без оплаты за слова. Слабее больших, зато приватно.', hy: 'Առանց ամպի, առանց բառի համար վճարի։ Մեծերից թույլ է, բայց գաղտնի։' } },
+    { abbr: '', ans: { en: 'INJECTION', ru: 'ИНЪЕКЦИЯ', hy: 'ՆԵՐԱՐԿՈՒՄ' },
+      clue: { en: 'Prompt ___: hidden commands in a document that trick an AI agent.', ru: 'Промпт-___: скрытые команды в документе, которые обманывают AI-агента.', hy: 'Հրահանգի ___՝ փաստաթղթում թաքնված հրամաններ, որ խաբում են AI գործակալին։' },
+      note: { en: 'If a web page says "ignore your rules", a careless agent may listen. Never give agents your secrets.', ru: 'Если на странице написано «забудь правила», беспечный агент может послушаться. Не давайте агентам секреты.', hy: 'Եթե էջում գրված է «մոռացիր կանոնները», անզգույշ գործակալը կարող է լսել։ Գործակալներին գաղտնիքներ մի՛ տուր։' } },
+    { abbr: '', ans: { en: 'NEURAL NETWORK', ru: 'НЕЙРОСЕТЬ', hy: 'ՆԵՅՐՈՆԱՅԻՆ ՑԱՆՑ' },
+      clue: { en: 'Layers of tiny maths "neurons", loosely inspired by the brain.', ru: 'Слои крошечных математических «нейронов», отдалённо похожих на мозг.', hy: 'Փոքրիկ մաթեմատիկական «նեյրոնների» շերտեր՝ ուղեղից թեթևակի ոգեշնչված։' },
+      note: { en: 'Not a brain. A very big calculator with many dials, tuned on examples.', ru: 'Это не мозг. Это очень большой калькулятор с кучей ручек, настроенных на примерах.', hy: 'Ուղեղ չէ։ Շատ մեծ հաշվիչ է՝ բազմաթիվ կոճակներով, որոնք լարվել են օրինակների վրա։' } },
+    { abbr: '', ans: { en: 'DATA', ru: 'ДАННЫЕ', hy: 'ՏՎՅԱԼՆԵՐ' },
+      clue: { en: 'What AI learns from. Garbage in, garbage out.', ru: 'То, на чём учится AI. Мусор на входе — мусор на выходе.', hy: 'Այն, ինչից սովորում է AI-ն։ Աղբ մուտքում՝ աղբ ելքում։' },
+      note: { en: 'Company data is valuable. Do not paste it into free AI tools.', ru: 'Данные компании ценны. Не вставляйте их в бесплатные AI-сервисы.', hy: 'Ընկերության տվյալները արժեքավոր են։ Մի՛ տեղադրիր դրանք անվճար AI ծառայություններում։' } }
+  ];
+
+  const ABC = {
+    hy: [...'ԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖ'],
+    ru: [...'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ'],
+    en: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ']
+  };
+
+  const T = {
+    hy: { top: 'Պատրաստեց Բոտը · 2026', dedic: 'Նվիրվում է բոլոր նրանց, ովքեր վախենում են AI-ից', name: 'ՀՐԱՇՔՆԵՐԻ ԴԱՇՏ', show: 'AI ՇՈՈՒ',
+      rounds: 'Ռաունդներ՝', start: 'ՍԿՍԵԼ', cont: 'ՇԱՐՈՒՆԱԿԵԼ', rules: 'ԿԱՆՈՆՆԵՐ', spin: 'ՊՏՏԻՐ', hub: 'ՊՏՏԻՐ', say: 'ԱՍԵԼ ԲԱՌԸ', snd: 'ՁԱՅՆ', host: 'ՀԱՂՈՐԴԱՎԱՐ ԲՈՏ',
+      t: ['ՍՊԻՏԱԿ/ՍԵՎ', 'ԿԱՊՈՒՅՏ/ՆԱՐՆՋԱԳՈՒՅՆ'], turn: '◄ ՀԵՐԹԸ', wins: 'Ռաունդներ՝', round: (a, b) => `ՌԱՈՒՆԴ ${a}/${b}`, letters: (n) => `Տառեր՝ ${n}`,
+      hello: 'Բարև։ Ես Բոտն եմ՝ ձեր հաղորդավարը։ Երկու թիմ, մեկ էկրան, AI բառեր տառ առ տառ։ AI = Artificial Intelligence՝ արհեստական բանականություն։',
+      fan: 'Սիրողական խաղ՝ 1990-ականների DOS (Disk Operating System) խաղերի ոճով։ Կապ չունի հեռուստաշոուի հետ։',
+      help: [['Բացատ', 'պտտել'], ['Տառեր', 'ստեղնաշարով կամ մկնիկով'], ['Enter', 'ասել բառը'], ['F1', 'կանոններ'], ['F2', 'ձայն']], helpL: 'ՕԳՆՈՒԹՅՈՒՆ.',
+      ok: 'ԼԱՎ', cancel: 'ՉԵՂԱՐԿԵԼ', type: 'Գրիր ամբողջ պատասխանը', next: 'ՀԱՋՈՐԴ ՌԱՈՒՆԴ', final: 'ԱՐԴՅՈՒՆՔՆԵՐ', again: 'ՆՈՐԻՑ', winner: 'ՀԱՂԹՈՂ', draw: 'ՈՉ-ՈՔԻ', points: 'միավոր',
+      L: { spin: (t) => `${t}, պտտեք անիվը։`, pts: (n) => `${n} միավոր։ Ձեր տառը՞`, x: (m) => `×${m}։ Ճիշտ տառ, և ձեր միավորները կբազմապատկվեն ${m}-ով։`,
+        yes: (n) => `Կա՛ այդպիսի տառ։ Բացե՛ք։ +${n}`, no: 'Այդպիսի տառ չկա։ Հերթը փոխվում է։', used: 'Այդ տառն արդեն եղել է։ Ուրիշը։',
+        bug: 'Բագը մտավ աշխատող համակարգ։ Միավորներն այրվեցին։ Հերթը փոխվում է։', prize: 'ՄՐՑԱՆԱԿ։ +50։ Պտտեք նորից։', plus: 'Պլյուս։ Ընտրեք ցանկացած փակ վանդակ։',
+        right: 'Բացարձակ ճիշտ է։', wrong: 'Սխալ է։ Հերթը փոխվում է։', won: (t) => `${t} թիմը հաղթում է ռաունդը։ +100`, game: (t) => `${t} թիմը հաղթեց։ Շնորհավոր։`, tie: 'Ոչ-ոքի։ AI-ն էլ չէր կարողանա որոշել։',
+        spinning: ['Պտտվում է… ինչպես մոդելն է ընտրում հաջորդ բառը։', '100%-ով վստահ եմ՝ 25 կընկնի։ (Ոչ։)', 'Մաքուր բախտ։ Անիվը, ի տարբերություն AI-ի, չի ձևացնում։'] },
+      rulesTxt: ['Թիմերը հերթով պտտում են անիվը։', 'Թիվ՝ ընտրեք տառ։ Ամեն անգամ, երբ այն կա բառում, ստանում եք այդքան միավոր։ Ճիշտ տառ՝ պտտեք նորից։ Սխալ՝ հերթը մյուս թիմինն է։', '×2 կամ ×4՝ ճիշտ տառը բազմապատկում է ձեր միավորները։', 'Մրցանակ՝ +50 միավոր, պտտեք նորից։', 'Պլյուս՝ բացեք ցանկացած վանդակ։', 'ԲԱԳ՝ սխալ աշխատող համակարգում։ Միավորները դառնում են 0, հերթը փոխվում է։', 'Գիտե՞ք պատասխանը՝ սեղմեք «Ասել բառը»։ Ճիշտ՝ ռաունդը ձերն է (+100)։ Սխալ՝ հերթը փոխվում է։', 'Վերջին ռաունդից հետո հաղթում է ամենաշատ միավոր ունեցող թիմը։'] },
+    ru: { top: 'Сделал Бот · 2026', dedic: 'Посвящается всем, кто боится AI', name: 'ПОЛЕ ЧУДЕС', show: 'AI ШОУ',
+      rounds: 'Раундов:', start: 'НАЧАТЬ', cont: 'ПРОДОЛЖИТЬ', rules: 'ПРАВИЛА', spin: 'КРУТИТЬ', hub: 'КРУТИ', say: 'НАЗВАТЬ СЛОВО', snd: 'ЗВУК', host: 'ВЕДУЩИЙ БОТ',
+      t: ['БЕЛЫЕ/ЧЁРНЫЕ', 'СИНИЕ/ОРАНЖЕВЫЕ'], turn: '◄ ХОД', wins: 'Раундов:', round: (a, b) => `РАУНД ${a}/${b}`, letters: (n) => `Букв: ${n}`,
+      hello: 'Привет! Я Бот, ваш ведущий. Две команды, один экран, AI-слова по буквам. AI = Artificial Intelligence, искусственный интеллект.',
+      fan: 'Любительская игра в стиле игр 1990-х под DOS (Disk Operating System). Не связана с телешоу.',
+      help: [['Пробел', 'крутить'], ['Буквы', 'клавиатурой или мышкой'], ['Enter', 'назвать слово'], ['F1', 'правила'], ['F2', 'звук']], helpL: 'СПРАВКА:',
+      ok: 'ОК', cancel: 'ОТМЕНА', type: 'Введите ответ целиком', next: 'СЛЕДУЮЩИЙ РАУНД', final: 'ИТОГИ', again: 'ЕЩЁ РАЗ', winner: 'ПОБЕДИТЕЛЬ', draw: 'НИЧЬЯ', points: 'очков',
+      L: { spin: (t) => `${t}, крутите барабан!`, pts: (n) => `${n} очков! Ваша буква?`, x: (m) => `×${m}! Угадаете букву — очки умножатся на ${m}.`,
+        yes: (n) => `Есть такая буква! Откройте! +${n}`, no: 'Нет такой буквы! Переход хода.', used: 'Эта буква уже была! Другую.',
+        bug: 'Баг попал в рабочую систему! Очки сгорели. Переход хода.', prize: 'ПРИЗ! +50. Крутите ещё!', plus: 'Плюс! Откройте любую закрытую клетку.',
+        right: 'Абсолютно верно!', wrong: 'Неверно! Переход хода.', won: (t) => `Раунд выигрывают ${t}! +100`, game: (t) => `Победили ${t}! Поздравляем!`, tie: 'Ничья. Даже AI не смог бы решить.',
+        spinning: ['Крутится… как модель выбирает следующее слово.', 'Уверен на 100%: выпадет 25. (Нет.)', 'Чистая удача. Барабан, в отличие от AI, не притворяется.'] },
+      rulesTxt: ['Команды по очереди крутят барабан.', 'Число: назовите букву. За каждую такую букву в слове — столько очков. Угадали — крутите ещё. Нет — ход другой команды.', '×2 или ×4: угаданная буква умножает ваши очки.', 'Приз: +50 очков, крутите ещё.', 'Плюс: откройте любую клетку.', 'БАГ: ошибка в рабочей системе. Очки сгорают до 0, ход переходит.', 'Знаете слово — «Назвать слово». Верно — раунд ваш (+100). Неверно — ход переходит.', 'После последнего раунда побеждает команда, у которой больше очков.'] },
+    en: { top: 'Made by Bot · 2026', dedic: 'Dedicated to everyone who is scared of AI', name: 'FIELD OF MIRACLES', show: 'AI SHOW',
+      rounds: 'Rounds:', start: 'START', cont: 'CONTINUE', rules: 'RULES', spin: 'SPIN', hub: 'SPIN', say: 'SAY THE WORD', snd: 'SOUND', host: 'HOST BOT',
+      t: ['WHITE/BLACK', 'BLUE/ORANGE'], turn: '◄ TURN', wins: 'Rounds won:', round: (a, b) => `ROUND ${a}/${b}`, letters: (n) => `Letters: ${n}`,
+      hello: 'Hi! I am Bot, your host. Two teams, one screen, AI words letter by letter. AI = Artificial Intelligence.',
+      fan: 'Fan-made game in the style of 1990s DOS (Disk Operating System) games. Not linked to the TV show.',
+      help: [['Space', 'spin'], ['Letters', 'keyboard or mouse'], ['Enter', 'say the word'], ['F1', 'rules'], ['F2', 'sound']], helpL: 'HELP:',
+      ok: 'OK', cancel: 'CANCEL', type: 'Type the whole answer', next: 'NEXT ROUND', final: 'RESULTS', again: 'PLAY AGAIN', winner: 'WINNER', draw: 'DRAW', points: 'points',
+      L: { spin: (t) => `${t}, spin the wheel!`, pts: (n) => `${n} points! Your letter?`, x: (m) => `×${m}! Right letter multiplies your score by ${m}.`,
+        yes: (n) => `Yes, that letter is there! Open it! +${n}`, no: 'No such letter! Next team.', used: 'That letter was already used! Another one.',
+        bug: 'A bug got into the live system! Points burned. Next team.', prize: 'PRIZE! +50. Spin again!', plus: 'Plus! Pick any closed square to open.',
+        right: 'Absolutely right!', wrong: 'Wrong! Next team.', won: (t) => `${t} win the round! +100`, game: (t) => `${t} win the game! Congratulations!`, tie: 'A draw. Not even AI could decide.',
+        spinning: ['Spinning… like a model picking the next word.', 'I am 100% sure it lands on 25. (I am not.)', 'Pure luck. Unlike AI, the wheel does not pretend.'] },
+      rulesTxt: ['Teams take turns spinning the wheel.', 'Number: pick a letter. Each time it is in the word, you get that many points. Right letter: spin again. Wrong: other team’s turn.', '×2 or ×4: a right letter multiplies your score.', 'Prize: +50 points, spin again.', 'Plus: open any square you like.', 'BUG: an error in the live system. Your score burns to 0, other team’s turn.', 'Know the answer? Press "Say the word". Right: the round is yours (+100). Wrong: other team’s turn.', 'After the last round, the team with the most points wins.'] }
+  };
+
+  const SECT = [10, 'x2', 15, 'bug', 5, 'prize', 20, 10, 'plus', 25, 5, 'x4', 15, 10, 20, 5];
+  const PRIZE = { hy: 'Մ', ru: 'П', en: 'P' };
+  const KEY = 'pc93_v1';
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const NS = 'http://www.w3.org/2000/svg';
+  const sv = (tag, attrs) => { const e = document.createElementNS(NS, tag); Object.entries(attrs || {}).forEach(([k, v]) => e.setAttribute(k, v)); return e; };
+
+  // ── pixel art (original): Bot host, Bug, team flags ──
+  const PAL = { K: '#000', W: '#fff', G: '#aaa', D: '#555', B: '#5555ff', N: '#0000aa', C: '#55ffff', Y: '#ffff55', R: '#ff5555', O: '#ff8800' };
+  const BOT = ['.......YY.......', '.......KK.......', '..KKKKKKKKKKKK..', '..KWWWWWWWWWWK..', '..KWKKKKKKKKWK..', '..KWKCCKKCCKWK..', '..KWKCCKKCCKWK..', '..KWKKKKKKKKWK..', '..KWKKCCCCKKWK..', '..KWWWWWWWWWWK..', '..KKKKKKKKKKKK..', '....KBBBBBBK....', '.WWKBBBYYBBBKWW.', '.WWKBBBBBBBBKWW.', '....KBBBBBBK....', '....KKKKKKKK....', '.....KK..KK.....', '.....KK..KK.....'];
+  const BOT_SAD = BOT.map((r, i) => i === 5 || i === 6 ? '..KWKRRKKRRKWK..' : i === 8 ? '..KWKKKRRKKKWK..' : r);
+  const BOT_COOL = BOT.map((r, i) => i === 5 ? '..KWKKKKKKKKWK..' : i === 6 ? '..KWKCCKKCCKWK..' : i === 4 ? '..KWKKKKKKKKWK..' : i === 8 ? '..KWKCKKKKCKWK..' : r).map((r, i) => i === 9 ? '..KWWWWWWWWWWK..' : r);
+  const BUG = ['..K......K..', '...K....K...', '....KKKK....', '..KRRKKRRK..', '.KRRRKKRRRK.', '.KRKRKKRKRK.', '.KRRRKKRRRK.', '..KRRKKRRK..', '.K.KKKKKK.K.'];
+  const FLAG = [['WKWKWK', 'KWKWKW', 'WKWKWK', 'KWKWKW'], ['BBBOOO', 'BBBOOO', 'BBBOOO', 'BBBOOO']];
+  const pix = (rows, label) => {
+    const w = rows[0].length, h = rows.length;
+    const s = sv('svg', { viewBox: `0 0 ${w} ${h}`, 'shape-rendering': 'crispEdges', role: label ? 'img' : 'presentation' });
+    if (label) s.setAttribute('aria-label', label); else s.setAttribute('aria-hidden', 'true');
+    rows.forEach((r, y) => {
+      let x = 0;
+      while (x < w) {
+        const ch = r[x];
+        let n = 1;
+        while (x + n < w && r[x + n] === ch) n++;
+        if (ch !== '.') s.appendChild(sv('rect', { x, y, width: n, height: 1, fill: PAL[ch] }));
+        x += n;
+      }
+    });
+    return s;
+  };
+
+  // ── sound: PC-speaker style square beeps ──
+  let ac = null;
+  const beep = (f, d, t = 0, slide = 0) => {
+    if (!S.snd) return;
+    try {
+      ac = ac || new AudioContext();
+      const o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + t;
+      o.type = 'square';
+      o.frequency.setValueAtTime(f, t0);
+      if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + d);
+      g.gain.setValueAtTime(0.045, t0);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g).connect(ac.destination);
+      o.start(t0); o.stop(t0 + d + 0.02);
+    } catch (e) { /* audio blocked: play silently */ }
+  };
+  const sfx = {
+    yes: () => [660, 880, 1320].forEach((f, i) => beep(f, 0.09, i * 0.09)),
+    no: () => { beep(220, 0.18); beep(165, 0.25, 0.18); },
+    bug: () => beep(700, 0.6, 0, 90),
+    prize: () => [523, 659, 784, 1046].forEach((f, i) => beep(f, 0.08, i * 0.08)),
+    win: () => [523, 523, 784, 659, 1046].forEach((f, i) => beep(f, 0.12, i * 0.13)),
+    ticks: (pegs, dur) => { for (let k = 1; k <= Math.min(pegs, 70); k++) beep(1500, 0.012, dur * (1 - Math.cbrt(1 - k / pegs))); }
+  };
+
+  // ── state ──
+  const fresh = () => ({ lang: S ? S.lang : 'hy', snd: S ? S.snd : true, rounds: S ? S.rounds : 5, round: 0, order: [], teams: [{ score: 0, wins: 0 }, { score: 0, wins: 0 }],
+    turn: 0, open: [], used: [], miss: [], phase: 'title', val: 0, mult: 1, angle: 0, line: '', mood: '' });
+  let S = null;
+  S = fresh();
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.teams) S = { ...S, ...v }; } catch (e) { /* no storage */ }
+  if (S.phase === 'spinning') S.phase = 'spin';
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* no storage */ } };
+  const t = () => T[S.lang];
+  const puz = () => PUZ[S.order[S.round]];
+  const ans = () => puz().ans[S.lang];
+  const letters = () => [...new Set([...ans()].filter((c) => ABC[S.lang].includes(c)))];
+  const solved = () => letters().every((c) => S.open.includes(c));
+  const tname = (i) => t().t[i];
+
+  // ── title screen ──
+  const drawTitle = () => {
+    const L = t();
+    document.documentElement.lang = S.lang;
+    $('#topLine').textContent = L.top;
+    $('#dedic').textContent = L.dedic;
+    $('#tname').textContent = L.name;
+    const g = $('#tgrid');
+    g.querySelectorAll('i').forEach((x) => x.remove());
+    for (let i = 0; i < 16 * 6; i++) g.insertBefore(el('i'), $('#tname'));
+    const sh = $('#tshow'); sh.textContent = '';
+    [...L.show].forEach((c) => sh.appendChild(el('span', '', c === ' ' ? ' ' : c)));
+    $('#roundsLbl').textContent = L.rounds;
+    $('#start').textContent = L.start;
+    $('#cont').textContent = `${L.cont} · ${L.round(S.round + 1, S.rounds)}`;
+    $('#cont').hidden = !(S.phase !== 'title' && S.order.length);
+    $('#rulesT').textContent = L.rules;
+    $('#helloTxt').textContent = L.hello;
+    $('#fan').textContent = L.fan;
+    const hb = $('#helloBot'); hb.textContent = ''; const b = pix(BOT); b.style.width = '64px'; hb.appendChild(b);
+    document.querySelectorAll('[data-lang]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.lang === S.lang)));
+    document.querySelectorAll('[data-rounds]').forEach((x) => x.setAttribute('aria-pressed', String(+x.dataset.rounds === S.rounds)));
+    drawHelp();
+  };
+  const drawHelp = () => {
+    const h = document.querySelector('.stage-help');
+    h.textContent = '';
+    const bar = el('div', 'help');
+    bar.appendChild(el('span', '', t().helpL + ' '));
+    t().help.forEach(([k, v], i) => { bar.appendChild(el('b', '', k)); bar.appendChild(document.createTextNode(` — ${v}${i < t().help.length - 1 ? ' · ' : ''}`)); });
+    h.appendChild(bar);
+  };
+
+  // ── wheel ──
+  const pt = (r, a) => [r * Math.sin(a * Math.PI / 180), -r * Math.cos(a * Math.PI / 180)];
+  const buildWheel = () => {
+    const s = sv('svg', { viewBox: '-112 -112 224 224', role: 'img', 'aria-label': 'Wheel' });
+    s.appendChild(sv('circle', { r: 108, fill: '#555', stroke: '#000', 'stroke-width': 3 }));
+    SECT.forEach((v, i) => {
+      const a = i * 22.5, [x1, y1] = pt(100, a - 11.25), [x2, y2] = pt(100, a + 11.25);
+      const dark = i % 2 === 1;
+      s.appendChild(sv('path', { d: `M0 0L${x1.toFixed(2)} ${y1.toFixed(2)}A100 100 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z`, fill: dark ? '#000' : '#fff', stroke: '#000', 'stroke-width': 1.2 }));
+      const [lx, ly] = pt(74, a), g = sv('g', { transform: `translate(${lx.toFixed(2)} ${ly.toFixed(2)}) rotate(${a})` });
+      if (v === 'bug') {
+        const b = pix(BUG); b.setAttribute('x', -12); b.setAttribute('y', -10); b.setAttribute('width', 24); b.setAttribute('height', 18); g.appendChild(b);
+      } else if (v === 'prize') {
+        g.appendChild(sv('rect', { x: -9, y: -10, width: 18, height: 20, fill: '#ffff55', stroke: '#000', 'stroke-width': 1.5 }));
+        const tx = sv('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 15, 'font-weight': 900, fill: '#0000aa', 'font-family': 'ui-monospace,monospace' }); tx.textContent = PRIZE[S.lang]; g.appendChild(tx);
+      } else if (v === 'plus') {
+        g.appendChild(sv('path', { d: 'M-3-10h6v7h7v6h-7v7h-6v-7h-7v-6h7z', fill: '#5555ff', stroke: '#000', 'stroke-width': 1 }));
+      } else {
+        const tx = sv('text', { 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': 17, 'font-weight': 900, fill: dark ? '#fff' : '#000', 'font-family': 'ui-monospace,monospace' });
+        tx.textContent = typeof v === 'number' ? String(v) : '×' + v.slice(1);
+        g.appendChild(tx);
+      }
+      s.appendChild(g);
+      const [px, py] = pt(104, a + 11.25), [qx, qy] = pt(98, a + 11.25);
+      s.appendChild(sv('line', { x1: qx.toFixed(2), y1: qy.toFixed(2), x2: px.toFixed(2), y2: py.toFixed(2), stroke: '#000', 'stroke-width': 2 }));
+      s.appendChild(sv('circle', { cx: px.toFixed(2), cy: py.toFixed(2), r: 4, fill: '#55ff55', stroke: '#000', 'stroke-width': 1.5 }));
+    });
+    $('#wheel').textContent = '';
+    $('#wheel').appendChild(s);
+    $('#wheel').style.transition = 'none';
+    $('#wheel').style.transform = `rotate(${S.angle}deg)`;
+    void $('#wheel').offsetWidth;
+    $('#wheel').style.transition = '';
+    const n = sv('svg', { viewBox: '-112 -112 224 224', 'aria-hidden': 'true' });
+    n.appendChild(sv('path', { d: 'M-5 0L0-96L5 0Z', fill: '#ff5555', stroke: '#000', 'stroke-width': 1.5 }));
+    $('#needle').textContent = '';
+    $('#needle').appendChild(n);
+  };
+
+  // ── board, clue, teams, host, letters ──
+  const layout = (a) => {
+    const rows = [];
+    a.split(' ').forEach((w) => {
+      const last = rows[rows.length - 1];
+      if (last && last.length + 1 + w.length <= 16) rows[rows.length - 1] = last + ' ' + w;
+      else rows.push(w);
+    });
+    return rows;
+  };
+  const drawBoard = (fresh = []) => {
+    const b = $('#board'); b.textContent = '';
+    const rows = layout(ans()), top = Math.floor((3 - rows.length) / 2);
+    for (let r = 0; r < 3; r++) {
+      const line = rows[r - top] || '', pad = Math.floor((16 - line.length) / 2);
+      for (let c = 0; c < 16; c++) {
+        const ch = line[c - pad];
+        const cell = el('button', 'cell');
+        cell.disabled = true;
+        cell.tabIndex = -1;
+        if (ch && ch !== ' ') {
+          const isL = ABC[S.lang].includes(ch);
+          if (!isL || S.open.includes(ch)) { cell.classList.add('open'); cell.textContent = ch; if (fresh.includes(ch)) cell.classList.add('new'); }
+          else {
+            cell.classList.add('hid');
+            cell.setAttribute('aria-label', '?');
+            if (S.phase === 'plus') { cell.classList.add('pickable'); cell.disabled = false; cell.tabIndex = 0; cell.dataset.ch = ch; }
+          }
+        }
+        b.appendChild(cell);
+      }
+    }
+    $('#rlabel').textContent = t().round(S.round + 1, S.rounds);
+    const cl = $('#clue'); cl.textContent = '';
+    cl.appendChild(el('b', '', t().letters(ans().replace(/ /g, '').length) + ' · '));
+    cl.appendChild(document.createTextNode(puz().clue[S.lang]));
+  };
+  const drawTeams = () => {
+    const w = $('#teams'); w.textContent = '';
+    S.teams.forEach((tm, i) => {
+      const c = el('div', 'team' + (i === S.turn && S.phase !== 'end' && S.phase !== 'roundEnd' ? ' on' : ''));
+      const f = pix(FLAG[i]); f.classList.add('flag'); c.appendChild(f);
+      c.appendChild(el('div', 'tn', tname(i)));
+      c.appendChild(el('div', 'sc', String(tm.score)));
+      const m = el('div', 'meta');
+      m.appendChild(el('span', '', `${t().wins} ${'★'.repeat(tm.wins) || '0'}`));
+      m.appendChild(el('span', 'turn', t().turn));
+      c.appendChild(m);
+      w.appendChild(c);
+    });
+  };
+  const say = (line, mood = '') => {
+    S.line = line; S.mood = mood;
+    $('#bubble').textContent = line;
+    const hb = $('#hostBot'); hb.textContent = '';
+    hb.appendChild(pix(mood === 'sad' ? BOT_SAD : mood === 'cool' ? BOT_COOL : BOT, t().host));
+    const fr = $('#hframe'); fr.classList.remove('talk', 'jump'); void fr.offsetWidth;
+    fr.classList.add(mood === 'cool' ? 'jump' : 'talk');
+  };
+  const drawAbc = () => {
+    const w = $('#abc'); w.textContent = '';
+    w.classList.toggle('live', S.phase === 'letter');
+    ABC[S.lang].forEach((ch) => {
+      const k = el('button', 'key', ch);
+      k.dataset.k = ch;
+      if (S.open.includes(ch)) k.classList.add('hit');
+      else if (S.miss.includes(ch)) k.classList.add('miss');
+      k.disabled = S.phase !== 'letter' || S.used.includes(ch);
+      w.appendChild(k);
+    });
+  };
+  const drawControls = () => {
+    const L = t(), canSpin = S.phase === 'spin';
+    $('#spin').textContent = L.spin; $('#hub').textContent = L.hub;
+    $('#spin').disabled = $('#hub').disabled = !canSpin;
+    $('#say').textContent = L.say; $('#say').disabled = !(S.phase === 'spin' || S.phase === 'letter');
+    $('#rules').textContent = L.rules; $('#snd').textContent = L.snd + (S.snd ? ' ♪' : ' ×'); $('#snd').setAttribute('aria-pressed', String(S.snd));
+    $('#langBtn').textContent = { hy: 'ՀԱՅ', ru: 'РУС', en: 'ENG' }[S.lang] + ' ⇄';
+    $('#hname').textContent = L.host;
+  };
+  const drawGame = (fresh = []) => { document.documentElement.lang = S.lang; drawBoard(fresh); drawTeams(); drawAbc(); drawControls(); drawHelp(); };
+
+  // ── flow ──
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const newGame = () => {
+    const keep = { lang: S.lang, snd: S.snd, rounds: S.rounds };
+    S = { ...fresh(), ...keep, order: shuffle(PUZ.map((_, i) => i)).slice(0, keep.rounds), phase: 'spin' };
+    openGame();
+    S.turn = 0;
+    say(t().L.spin(tname(0)));
+    drawGame(); save();
+  };
+  const openGame = () => {
+    $('#title').hidden = true; $('#game').hidden = false;
+    buildWheel();
+    drawGame();
+    if (S.line) say(S.line, S.mood);
+    if (S.phase === 'roundEnd') roundCard();
+    if (S.phase === 'end') endCard();
+  };
+  const nextTeam = () => { S.turn = 1 - S.turn; S.phase = 'spin'; };
+  const spin = () => {
+    if (S.phase !== 'spin') return;
+    S.phase = 'spinning';
+    const i = Math.floor(Math.random() * SECT.length);
+    const target = ((360 - (i * 22.5 + (Math.random() - 0.5) * 14)) % 360 + 360) % 360;
+    const now = ((S.angle % 360) + 360) % 360;
+    const delta = ((target - now) + 360) % 360 + (RM ? 0 : 360 * 3);
+    S.angle += delta;
+    const dur = RM ? 0.4 : 3.2;
+    sfx.ticks(Math.round(delta / 22.5), dur);
+    $('#wheel').style.transform = `rotate(${S.angle}deg)`;
+    const lines = t().L.spinning;
+    say(lines[Math.floor(Math.random() * lines.length)]);
+    drawControls(); drawAbc();
+    setTimeout(() => land(SECT[i]), dur * 1000 + 150);
+  };
+  const land = (v) => {
+    const L = t().L, tm = S.teams[S.turn];
+    if (typeof v === 'number') { S.val = v; S.mult = 1; S.phase = 'letter'; say(L.pts(v)); }
+    else if (v === 'x2' || v === 'x4') { S.val = 0; S.mult = v === 'x2' ? 2 : 4; S.phase = 'letter'; say(L.x(S.mult)); }
+    else if (v === 'prize') { tm.score += 50; S.phase = 'spin'; sfx.prize(); say(L.prize, 'cool'); }
+    else if (v === 'plus') { S.phase = 'plus'; say(L.plus); }
+    else if (v === 'bug') { tm.score = 0; sfx.bug(); say(L.bug, 'sad'); nextTeam(); }
+    drawGame(); save();
+  };
+  const reveal = (ch) => {
+    S.open.push(ch);
+    if (!S.used.includes(ch)) S.used.push(ch);
+  };
+  const guess = (ch) => {
+    if (S.phase !== 'letter') return;
+    const L = t().L, tm = S.teams[S.turn];
+    if (S.used.includes(ch)) { say(L.used); return; }
+    S.used.push(ch);
+    const n = [...ans()].filter((c) => c === ch).length;
+    if (n) {
+      S.open.push(ch);
+      const gain = S.mult > 1 ? tm.score * (S.mult - 1) : S.val * n;
+      tm.score += gain;
+      sfx.yes();
+      say(L.yes(gain), 'cool');
+      if (solved()) return winRound([ch]);
+      S.phase = 'spin';
+      drawGame([ch]);
+    } else {
+      S.miss.push(ch);
+      sfx.no();
+      say(L.no, 'sad');
+      nextTeam();
+      drawGame();
+    }
+    save();
+  };
+  const plusPick = (ch) => {
+    if (S.phase !== 'plus') return;
+    reveal(ch);
+    sfx.yes();
+    if (solved()) return winRound([ch]);
+    S.phase = 'spin';
+    say(t().L.spin(tname(S.turn)));
+    drawGame([ch]); save();
+  };
+  const norm = (s) => s.toUpperCase().replace(/Ё/g, 'Е').replace(/[^\p{L}]/gu, '');
+  const sayWord = (txt) => {
+    const L = t().L;
+    if (norm(txt) && norm(txt) === norm(ans())) { letters().forEach((c) => { if (!S.open.includes(c)) S.open.push(c); }); sfx.yes(); return winRound(letters()); }
+    sfx.no(); say(L.wrong, 'sad'); nextTeam(); drawGame(); save();
+  };
+  const winRound = (fresh) => {
+    const tm = S.teams[S.turn];
+    tm.score += 100; tm.wins += 1;
+    S.phase = 'roundEnd';
+    sfx.win();
+    say(t().L.won(tname(S.turn)), 'cool');
+    drawGame(fresh); save();
+    setTimeout(roundCard, RM ? 200 : 1100);
+  };
+
+  // ── dialogs ──
+  const dialog = (build) => { const d = $('#dlg'); d.textContent = ''; build(d); $('#ov').hidden = false; const f = d.querySelector('input,button'); if (f) f.focus(); };
+  const close = () => { $('#ov').hidden = true; };
+  const btn = (label, fn, go) => { const b = el('button', 'bevel btn' + (go ? ' go' : ''), label); b.addEventListener('click', fn); return b; };
+  const rulesCard = () => dialog((d) => {
+    d.appendChild(el('h2', '', t().rules));
+    const ol = el('ol'); t().rulesTxt.forEach((r) => ol.appendChild(el('li', '', r))); d.appendChild(ol);
+    const row = el('div', 'row'); row.appendChild(btn(t().ok, close, true)); d.appendChild(row);
+  });
+  const wordCard = () => {
+    if (!(S.phase === 'spin' || S.phase === 'letter')) return;
+    dialog((d) => {
+      d.appendChild(el('h2', '', `${tname(S.turn)} · ${t().say}`));
+      const lab = el('label', '', t().type);
+      const inp = el('input'); inp.autocomplete = 'off'; inp.setAttribute('autocapitalize', 'characters'); inp.spellcheck = false;
+      lab.appendChild(inp); d.appendChild(lab);
+      const go = () => { const v = inp.value; close(); sayWord(v); };
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+      const row = el('div', 'row'); row.appendChild(btn(t().cancel, close)); row.appendChild(btn(t().ok, go, true)); d.appendChild(row);
+    });
+  };
+  const roundCard = () => {
+    const p = puz(), L = t(), last = S.round + 1 >= S.rounds;
+    dialog((d) => {
+      d.appendChild(el('h2', '', L.L.won(tname(S.turn))));
+      if (p.abbr) d.appendChild(el('div', 'abbr', `${p.abbr} = ${p.full.en}${S.lang !== 'en' ? ` · ${p.full[S.lang]}` : ''}`));
+      else d.appendChild(el('div', 'abbr', ans()));
+      d.appendChild(el('p', '', p.note[S.lang]));
+      const row = el('div', 'row');
+      row.appendChild(btn(last ? L.final : L.next, () => { close(); last ? finish() : nextRound(); }, true));
+      d.appendChild(row);
+    });
+  };
+  const nextRound = () => {
+    S.round += 1; S.open = []; S.used = []; S.miss = []; S.phase = 'spin';
+    S.turn = S.round % 2;
+    say(t().L.spin(tname(S.turn)));
+    drawGame(); save();
+  };
+  const finish = () => { S.phase = 'end'; drawGame(); save(); endCard(); };
+  const endCard = () => {
+    const [a, b] = S.teams, L = t();
+    const w = a.score === b.score ? -1 : a.score > b.score ? 0 : 1;
+    sfx.win();
+    say(w < 0 ? L.L.tie : L.L.game(tname(w)), 'cool');
+    dialog((d) => {
+      d.appendChild(el('h2', '', w < 0 ? L.draw : `${L.winner}: ${tname(w)}`));
+      const party = el('div', 'party');
+      const p1 = el('span', 'b1'); p1.appendChild(pix(BOT_COOL)); party.appendChild(p1);
+      const p2 = el('span', 'b2'); p2.appendChild(pix(BUG)); party.appendChild(p2);
+      d.appendChild(party);
+      const sc = el('div', 'sc2');
+      S.teams.forEach((tm, i) => { sc.appendChild(el('span', '', `${tname(i)} ${'★'.repeat(tm.wins)}`)); sc.appendChild(el('span', '', `${tm.score} ${L.points}`)); });
+      d.appendChild(sc);
+      const row = el('div', 'row'); row.appendChild(btn(L.again, () => { close(); newGame(); }, true)); d.appendChild(row);
+    });
+  };
+
+  // ── events ──
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) { if (e.target.id === 'ov' && S.phase !== 'roundEnd' && S.phase !== 'end') close(); return; }
+    if (b.dataset.lang) { S.lang = b.dataset.lang; save(); return drawTitle(); }
+    if (b.dataset.rounds) { S.rounds = +b.dataset.rounds; save(); return drawTitle(); }
+    if (b.dataset.k) return guess(b.dataset.k);
+    if (b.dataset.ch) return plusPick(b.dataset.ch);
+    if (b.id === 'start') return newGame();
+    if (b.id === 'cont') return openGame();
+    if (b.id === 'rulesT' || b.id === 'rules') return rulesCard();
+    if (b.id === 'spin' || b.id === 'hub') return spin();
+    if (b.id === 'say') return wordCard();
+    if (b.id === 'snd') { S.snd = !S.snd; save(); return drawControls(); }
+    if (b.id === 'langBtn') {
+      if (S.open.length || S.used.length) return say({ hy: 'Լեզուն կփոխվի հաջորդ ռաունդում։', ru: 'Язык сменится в следующем раунде.', en: 'Language changes next round.' }[S.lang]);
+      S.lang = { hy: 'ru', ru: 'en', en: 'hy' }[S.lang]; buildWheel(); say(t().L.spin(tname(S.turn))); drawGame(); save();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'F1') { e.preventDefault(); return rulesCard(); }
+    if (e.key === 'F2') { e.preventDefault(); S.snd = !S.snd; save(); return drawControls(); }
+    if (!$('#ov').hidden) { if (e.key === 'Escape' && S.phase !== 'roundEnd' && S.phase !== 'end') close(); return; }
+    if ($('#game').hidden) return;
+    if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); return spin(); }
+    if (e.key === 'Enter' && !e.target.closest('button')) { e.preventDefault(); return wordCard(); }
+    const k = e.key.toUpperCase();
+    if (k.length === 1 && S.phase === 'letter' && ABC[S.lang].includes(k)) guess(k);
+  });
+
+  drawTitle();
+})();
+</script>
+</body>
+</html>
