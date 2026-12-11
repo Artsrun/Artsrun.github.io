@@ -28,7 +28,7 @@ User-site hub for artsrun.github.io. Static. No build step, no deps, no framewor
 
 ## Islands
 
-Pages with their own palette, allowed to skip the shell: `quiz/*`, `fools-journey/index.html`, `latent-journey/*`, `**/probe.html`. Listed in `scripts/check-site.mjs`. New islands go on that list in the same PR.
+Pages with their own palette, allowed to skip the shell: `quiz/*`, `fools-journey/index.html`, `latent-journey/*`, `pole-chudes/*`, `**/probe.html`. Listed in `scripts/check-site.mjs`. New islands go on that list in the same PR.
 
 ## Adding a demo to the hub
 
